@@ -1,0 +1,303 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+   <meta charset="UTF-8">
+   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+   <title>Interactive Guide to Scheduling Rules</title>
+   <script src="https://cdn.tailwindcss.com"></script>
+   <link rel="preconnect" href="https://fonts.googleapis.com">
+   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+   <!-- Chosen Palette: Custom Blue/Aqua -->
+   <!-- Application Structure Plan: The SPA uses a thematic, single-page layout with a top navigation bar for quick access to rule categories (General, Weekend, EET, CST, Logging). This structure was chosen to break down the complex set of 14 rules into digestible, themed sections, making them easier for a manager to understand and reference than a flat document. Interactive simulators for the most complex logic (weekend rotation, conditional EET shifts) are included to provide a hands-on way to understand the dynamic outcomes, enhancing usability and clarity. -->
+   <!-- Visualization & Content Choices:
+   - Rule 6 & 7 (Weekend Rotation): Report Info -> 7+1 weekend assignment logic. Goal -> Explain the dynamic, random-but-constrained assignment process. Viz -> HTML/Tailwind grid representing 8 weeks. Interaction -> "Simulate" button triggers JS logic to shuffle and assign names to the grid, demonstrating the rule in action. Justification -> An interactive simulation is far more effective at explaining this complex, multi-step rule than static text. Method -> Vanilla JS DOM manipulation.
+   - Rule 10 (Conditional Morning Shift): Report Info -> Morning shift depends on who works the weekend. Goal -> Clarify the cause-and-effect relationship. Viz -> Radio buttons and a result display area. Interaction -> User selection instantly updates the result text. Justification -> Simple interaction clearly demonstrates the binary logic. Method -> Vanilla JS event listeners.
+   - All other rules: Report Info -> Static rule definitions. Goal -> Inform and provide a clear reference. Viz -> Styled cards using HTML/Tailwind. Interaction -> None needed. Justification -> The rules are declarative and don't require interaction to be understood. Method -> HTML/Tailwind.
+   -->
+   <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+   <style>
+       body {
+           font-family: 'Inter', sans-serif;
+           background-color: #f7ffff;
+           color: #101e51;
+       }
+       .nav-link {
+           transition: color 0.3s, border-bottom-color 0.3s;
+       }
+       .nav-link:hover {
+           color: #1c9aaa;
+       }
+       .active-link {
+           color: #1c9aaa;
+           border-bottom-color: #1c9aaa;
+       }
+       .card {
+           background-color: #FFFFFF;
+           border: 1px solid #e7e8ee;
+           box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+       }
+       .btn-primary {
+           background-color: #879cf1;
+           color: white;
+           transition: background-color 0.3s;
+       }
+       .btn-primary:hover {
+           background-color: #1c9aaa;
+       }
+       .week-box {
+           transition: transform 0.3s, box-shadow 0.3s;
+       }
+       .week-box:hover {
+           transform: translateY(-4px);
+           box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.07), 0 4px 6px -2px rgba(0, 0, 0, 0.04);
+       }
+       .radio-btn {
+           cursor: pointer;
+           border: 2px solid #e7e8ee;
+           transition: all 0.3s;
+       }
+       .radio-btn.selected {
+           background-color: #f3f5fe;
+           border-color: #1c9aaa;
+           color: #101e51;
+       }
+       .text-header-accent { color: #1c9aaa; }
+       .border-header-accent { border-color: #1c9aaa; }
+       .bg-selected-accent { background-color: #f3f5fe; }
+       .text-selected-accent { color: #101e51; }
+       .border-selected-accent { border-color: #1c9aaa; }
+   </style>
+</head>
+<body class="antialiased">
+   <header class="bg-white/80 backdrop-blur-md sticky top-0 z-10 border-b" style="border-color: #e7e8ee;">
+       <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+           <div class="flex items-center justify-between h-16">
+               <span class="text-xl font-bold text-header-accent">Scheduling Rules Engine</span>
+               <div class="hidden sm:flex sm:space-x-8">
+                   <a href="#general" class="nav-link text-gray-500 border-b-2 border-transparent pb-1">General</a>
+                   <a href="#weekend" class="nav-link text-gray-500 border-b-2 border-transparent pb-1">Weekend</a>
+                   <a href="#eet" class="nav-link text-gray-500 border-b-2 border-transparent pb-1">EET Team</a>
+                   <a href="#cst" class="nav-link text-gray-500 border-b-2 border-transparent pb-1">CST Team</a>
+                   <a href="#logging" class="nav-link text-gray-500 border-b-2 border-transparent pb-1">Logging</a>
+               </div>
+           </div>
+       </nav>
+   </header>
+
+
+   <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+       <div class="text-center mb-16">
+           <h1 class="text-4xl font-extrabold tracking-tight text-gray-800 sm:text-5xl">Interactive Guide to Scheduling Logic</h1>
+           <p class="mt-4 max-w-2xl mx-auto text-lg text-gray-500">An interactive breakdown of the rules used to generate the 8-week team schedule. Use the simulators to understand how dynamic assignments are made.</p>
+       </div>
+
+
+       <section id="general" class="mb-20 scroll-mt-20">
+           <h2 class="text-3xl font-bold text-gray-800 mb-8 border-l-4 border-header-accent pl-4">General & Structural Rules</h2>
+           <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+               <div class="card rounded-lg p-6">
+                   <h3 class="font-bold text-lg text-header-accent mb-2">Rule 1: 8-Week Period</h3>
+                   <p class="text-gray-600">The schedule is generated for a full 8-week period.</p>
+               </div>
+               <div class="card rounded-lg p-6">
+                   <h3 class="font-bold text-lg text-header-accent mb-2">Rule 2: One Shift Per Week</h3>
+                   <p class="text-gray-600">Each colleague is assigned to a single shift type for an entire week (e.g., Mon-Fri).</p>
+               </div>
+               <div class="card rounded-lg p-6">
+                   <h3 class="font-bold text-lg text-header-accent mb-2">Rule 3: Respects All Requests</h3>
+                   <p class="text-gray-600">All `Vacation` and `Day Off` requests are honored. Colleagues are never scheduled on a requested day off.</p>
+               </div>
+               <div class="card rounded-lg p-6">
+                   <h3 class="font-bold text-lg text-header-accent mb-2">Rule 4: Shift Requests Honored</h3>
+                   <p class="text-gray-600">Specific shift requests are prioritized, provided the colleague is available for the full week.</p>
+               </div>
+               <div class="card rounded-lg p-6 col-span-1 md:col-span-2">
+                   <h3 class="font-bold text-lg text-header-accent mb-2">Rule 5: Mandatory Coverage</h3>
+                   <p class="text-gray-600">The script's primary goal is to ensure these shifts are always covered. If no one is available, the slot is marked `!!UNFILLED!!`.</p>
+                   <ul class="list-disc list-inside mt-2 text-gray-600 space-y-1">
+                       <li>One morning EET shift (`9AM-5PM` or `9AM-4PM`)</li>
+                       <li>One `3PM-11PM (EET)` shift</li>
+                       <li>One `3PM-11PM (CST)` shift</li>
+                   </ul>
+               </div>
+           </div>
+       </section>
+
+
+       <section id="weekend" class="mb-20 scroll-mt-20">
+           <h2 class="text-3xl font-bold text-gray-800 mb-8 border-l-4 border-header-accent pl-4">Weekend & Rotation Rules</h2>
+           <div class="card rounded-lg p-8">
+               <h3 class="text-xl font-bold text-header-accent mb-2">Rules 6 & 7: The 7+1 Weekend Rotation</h3>
+               <p class="text-gray-600 mb-6">Over the 8-week period, each of the 7 colleagues works exactly one weekend during the first 7 weeks. An 8th "extra" weekend is then assigned to an available colleague, but it can't be the person who worked in week 7. Click the button below to see a simulation of this assignment logic.</p>
+               <button id="simulate-weekend" class="btn-primary font-bold py-2 px-4 rounded-lg mb-8">Simulate Weekend Assignment</button>
+               <div id="weekend-grid" class="grid grid-cols-2 md:grid-cols-4 gap-4">
+               </div>
+                <p class="text-gray-600 mt-6"><strong class="text-gray-700">Rule 8: Post-Weekend Days Off:</strong> The colleague assigned to a weekend is always given the following Monday and Tuesday off.</p>
+           </div>
+       </section>
+
+
+       <section id="eet" class="mb-20 scroll-mt-20">
+           <h2 class="text-3xl font-bold text-gray-800 mb-8 border-l-4 border-header-accent pl-4">EET Team Rules</h2>
+           <div class="grid lg:grid-cols-2 gap-8">
+               <div class="card rounded-lg p-6">
+                   <h3 class="font-bold text-lg text-header-accent mb-2">Rule 9: Weekday Shift Distribution</h3>
+                   <p class="text-gray-600">The 5 EET colleagues are distributed across the following shifts each week:</p>
+                    <ul class="list-disc list-inside mt-2 text-gray-600 space-y-1">
+                       <li>**1 person** on the morning shift (`9AM-4PM` or `9AM-5PM`)</li>
+                       <li>**2 people** on the `1PM-9PM (EET)` shift</li>
+                       <li>**2 people** on the `3PM-11PM (EET)` shift</li>
+                   </ul>
+               </div>
+               <div class="card rounded-lg p-6">
+                    <h3 class="font-bold text-lg text-header-accent mb-2">Rule 11: Post-Weekend Return Shift</h3>
+                   <p class="text-gray-600">An EET colleague returning on a Wednesday after their post-weekend days off is always assigned the `1PM-9PM (EET)` shift for the rest of that week (Wed-Fri).</p>
+               </div>
+               <div class="card rounded-lg p-8 lg:col-span-2">
+                   <h3 class="text-xl font-bold text-header-accent mb-2">Rule 10: Conditional Morning Shift</h3>
+                   <p class="text-gray-600 mb-4">The hours of the single morning EET shift depend on which team is covering the weekend. Select an option to see the outcome.</p>
+                   <div class="flex space-x-4 mb-4">
+                       <button class="eet-sim-btn radio-btn flex-1 p-4 rounded-lg text-center" data-worker="eet">EET Colleague Works Weekend</button>
+                       <button class="eet-sim-btn radio-btn flex-1 p-4 rounded-lg text-center" data-worker="cst">CST Colleague Works Weekend</button>
+                   </div>
+                   <div id="eet-result" class="bg-selected-accent p-4 rounded-lg text-selected-accent font-medium text-center">
+                       Select an option above to see the result.
+                   </div>
+               </div>
+           </div>
+       </section>
+
+
+       <section id="cst" class="mb-20 scroll-mt-20">
+           <h2 class="text-3xl font-bold text-gray-800 mb-8 border-l-4 border-header-accent pl-4">CST Team Rules</h2>
+            <div class="grid md:grid-cols-2 gap-8">
+               <div class="card rounded-lg p-6">
+                   <h3 class="font-bold text-lg text-header-accent mb-2">Rule 12: Fixed Shifts</h3>
+                   <p class="text-gray-600">The 2 CST colleagues have fixed weekly shifts:</p>
+                    <ul class="list-disc list-inside mt-2 text-gray-600 space-y-1">
+                       <li>**Beatriz:** `12PM-8PM (CST)`</li>
+                       <li>**Charles:** `3PM-11PM (CST)`</li>
+                   </ul>
+               </div>
+           </div>
+       </section>
+
+
+       <section id="logging" class="scroll-mt-20">
+           <h2 class="text-3xl font-bold text-gray-800 mb-8 border-l-4 border-header-accent pl-4">Logging & Tracking Rules</h2>
+            <div class="grid md:grid-cols-2 gap-8">
+               <div class="card rounded-lg p-6">
+                   <h3 class="font-bold text-lg text-header-accent mb-2">Rule 13: Vacation Logging</h3>
+                   <p class="text-gray-600">Vacation days are only logged in the `Vacation Tracker` tab when the "Finalize and Archive Schedule" button is clicked to prevent duplicate entries during testing.</p>
+               </div>
+               <div class="card rounded-lg p-6">
+                   <h3 class="font-bold text-lg text-header-accent mb-2">Rule 14: Rotation Logging</h3>
+                   <p class="text-gray-600">The name of the colleague who works the 8th "extra" weekend is logged in the `Rotation Tracker` tab when the schedule is finalized to ensure fairness in future scheduling periods.</p>
+               </div>
+           </div>
+       </section>
+   </main>
+
+
+   <script>
+       document.addEventListener('DOMContentLoaded', function () {
+           const colleagues = ['Ali', 'Beatriz', 'Charles', 'Diya', 'Eric', 'Fatima', 'Gabriel'];
+
+
+           function shuffleArray(array) {
+               for (let i = array.length - 1; i > 0; i--) {
+                   const j = Math.floor(Math.random() * (i + 1));
+                   [array[i], array[j]] = [array[j], array[i]];
+               }
+               return array;
+           }
+
+
+           const weekendGrid = document.getElementById('weekend-grid');
+           const simulateWeekendBtn = document.getElementById('simulate-weekend');
+
+
+           function runWeekendSimulation() {
+               weekendGrid.innerHTML = '';
+               const assignments = {};
+               const shuffledColleagues = shuffleArray([...colleagues]);
+              
+               for (let i = 1; i <= 7; i++) {
+                   assignments[i] = shuffledColleagues.pop();
+               }
+
+
+               const week7Worker = assignments[7];
+               const week8Pool = colleagues.filter(c => c !== week7Worker);
+               const week8Worker = shuffleArray(week8Pool)[0];
+               assignments[8] = week8Worker;
+
+
+               for (let i = 1; i <= 8; i++) {
+                   const isExtra = i === 8;
+                   const worker = assignments[i];
+                   const box = document.createElement('div');
+                   box.className = `week-box card rounded-lg p-4 ${isExtra ? 'bg-selected-accent border-selected-accent' : ''}`;
+                   box.innerHTML = `
+                       <p class="font-bold text-gray-700">Week ${i}${isExtra ? ' (Extra)' : ''}</p>
+                       <p class="text-header-accent font-semibold text-lg">${worker}</p>
+                   `;
+                   weekendGrid.appendChild(box);
+               }
+           }
+          
+           simulateWeekendBtn.addEventListener('click', runWeekendSimulation);
+           runWeekendSimulation();
+
+
+           const eetSimBtns = document.querySelectorAll('.eet-sim-btn');
+           const eetResultDiv = document.getElementById('eet-result');
+           eetSimBtns.forEach(btn => {
+               btn.addEventListener('click', function() {
+                   eetSimBtns.forEach(b => b.classList.remove('selected'));
+                   this.classList.add('selected');
+                   const workerType = this.getAttribute('data-worker');
+                   if (workerType === 'eet') {
+                       eetResultDiv.innerHTML = 'Result: The morning shift becomes <span class="font-bold">9AM-4PM</span> for the EET colleague working the weekend.';
+                   } else {
+                       eetResultDiv.innerHTML = 'Result: The morning shift becomes <span class="font-bold">9AM-5PM</span> for an available EET colleague.';
+                   }
+               });
+           });
+
+
+           const navLinks = document.querySelectorAll('.nav-link');
+           const sections = document.querySelectorAll('section');
+
+
+           window.addEventListener('scroll', () => {
+               let current = '';
+               sections.forEach(section => {
+                   const sectionTop = section.offsetTop;
+                   if (pageYOffset >= sectionTop - 80) {
+                       current = section.getAttribute('id');
+                   }
+               });
+              
+               navLinks.forEach(link => {
+                   link.classList.remove('active-link');
+                   if(link.getAttribute('href') === `#${current}`) {
+                       link.classList.add('active-link');
+                   }
+               });
+           });
+
+
+           navLinks.forEach(link => {
+               link.addEventListener('click', (e) => {
+                   e.preventDefault();
+                   document.querySelector(link.getAttribute('href')).scrollIntoView({
+                       behavior: 'smooth'
+                   });
+               });
+           });
+       });
+   </script>
+</body>
+</html>
